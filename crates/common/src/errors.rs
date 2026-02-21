@@ -19,6 +19,9 @@ pub enum AppError {
     #[error("Conflict: {0}")]
     Conflict(String),
 
+    #[error("Too many requests")]
+    TooManyRequests,
+
     #[error("Internal server error")]
     Internal(String),
 }
@@ -33,6 +36,10 @@ impl ResponseError for AppError {
             AppError::Forbidden => (actix_web::http::StatusCode::FORBIDDEN, "FORBIDDEN"),
             AppError::BadRequest(_) => (actix_web::http::StatusCode::BAD_REQUEST, "BAD_REQUEST"),
             AppError::Conflict(_) => (actix_web::http::StatusCode::CONFLICT, "CONFLICT"),
+            AppError::TooManyRequests => (
+                actix_web::http::StatusCode::TOO_MANY_REQUESTS,
+                "TOO_MANY_REQUESTS",
+            ),
             AppError::Internal(_) => (
                 actix_web::http::StatusCode::INTERNAL_SERVER_ERROR,
                 "INTERNAL_ERROR",
@@ -80,6 +87,12 @@ mod tests {
     fn conflict_message() {
         let err = AppError::Conflict("order already exists".to_string());
         assert_eq!(err.to_string(), "Conflict: order already exists");
+    }
+
+    #[test]
+    fn too_many_requests_message() {
+        let err = AppError::TooManyRequests;
+        assert_eq!(err.to_string(), "Too many requests");
     }
 
     #[test]

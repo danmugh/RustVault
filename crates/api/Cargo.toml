@@ -29,6 +29,10 @@ tracing-subscriber  = { workspace = true }
 tracing-actix-web   = { workspace = true }
 dotenvy             = { workspace = true }
 anyhow              = { workspace = true }
+redis               = { workspace = true }
+jsonwebtoken        = { workspace = true }
+uuid                = { workspace = true }
+chrono              = { workspace = true }
 
 [dev-dependencies]
 actix-rt = { workspace = true }

@@ -1,4 +1,5 @@
 use actix_web::{web, App, HttpServer};
+use auth::jwt::JwtSecret;
 use sqlx::postgres::PgPoolOptions;
 use tracing::info;
 use tracing_actix_web::TracingLogger;
@@ -27,7 +28,15 @@ async fn main() -> anyhow::Result<()> {
     sqlx::migrate!("../../migrations").run(&pool).await?;
     info!("Database migrations applied");
 
+    let redis_client = redis::Client::open(cfg.redis_url.as_str())?;
+    let redis_conn = redis_client
+        .get_multiplexed_tokio_connection()
+        .await
+        .map_err(|e| anyhow::anyhow!("Redis connection failed: {e}"))?;
+
     let pool = web::Data::new(pool);
+    let redis = web::Data::new(redis_conn);
+    let jwt_secret = web::Data::new(JwtSecret(cfg.jwt_secret.clone()));
     let bind = cfg.bind_address();
 
     info!(%bind, "Listening");
@@ -35,6 +44,8 @@ async fn main() -> anyhow::Result<()> {
     HttpServer::new(move || {
         App::new()
             .app_data(pool.clone())
+            .app_data(redis.clone())
+            .app_data(jwt_secret.clone())
             .wrap(TracingLogger::default())
             .configure(api::routes::configure)
     })

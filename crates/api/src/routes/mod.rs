@@ -1,7 +1,18 @@
 use actix_web::web;
 
+pub mod api_keys;
+pub mod auth;
 pub mod health;
 
 pub fn configure(cfg: &mut web::ServiceConfig) {
-    cfg.service(web::scope("/api/v1").service(health::health_check));
+    cfg.service(
+        web::scope("/api/v1")
+            .service(health::health_check)
+            .service(auth::register)
+            .service(auth::login)
+            .service(auth::refresh)
+            .service(api_keys::create_key)
+            .service(api_keys::list_keys)
+            .service(api_keys::revoke_key),
+    );
 }

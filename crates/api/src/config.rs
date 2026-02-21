@@ -1,13 +1,14 @@
 use anyhow::{Context, Result};
 use std::env;
 
-/// Server-level configuration (superset of `common::AppConfig` for the API process).
 #[derive(Debug, Clone)]
 pub struct Config {
     pub host: String,
     pub port: u16,
     pub database_url: String,
     pub db_max_connections: u32,
+    pub redis_url: String,
+    pub jwt_secret: String,
     pub rust_log: String,
 }
 
@@ -24,6 +25,12 @@ impl Config {
                 .unwrap_or_else(|_| "10".to_string())
                 .parse()
                 .context("DB_MAX_CONNECTIONS must be a valid u32")?,
+            redis_url: env::var("REDIS_URL")
+                .unwrap_or_else(|_| "redis://127.0.0.1:6379".to_string()),
+            jwt_secret: env::var("JWT_SECRET").unwrap_or_else(|_| {
+                tracing::warn!("JWT_SECRET not set — using insecure default");
+                "insecure-default-secret".to_string()
+            }),
             rust_log: env::var("RUST_LOG").unwrap_or_else(|_| "info".to_string()),
         })
     }
