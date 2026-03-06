@@ -4,6 +4,10 @@ version.workspace   = true
 edition.workspace   = true
 license.workspace   = true
 
+[[bench]]
+name    = "state_machine"
+harness = false
+
 [dependencies]
 common     = { workspace = true }
 actix-web  = { workspace = true }
@@ -15,3 +19,6 @@ chrono     = { workspace = true }
 thiserror  = { workspace = true }
 anyhow     = { workspace = true }
 tracing    = { workspace = true }
+
+[dev-dependencies]
+criterion = { workspace = true }

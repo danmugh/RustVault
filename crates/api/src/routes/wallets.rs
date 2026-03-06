@@ -22,7 +22,17 @@ pub async fn create_wallet(
     pool: web::Data<PgPool>,
     user: AuthUser,
 ) -> Result<HttpResponse, AppError> {
-    let currency = body.currency.to_uppercase();
+    let currency = body.currency.trim().to_uppercase();
+    if currency.len() < 2 || currency.len() > 10 {
+        return Err(AppError::BadRequest(
+            "currency must be 2–10 characters".into(),
+        ));
+    }
+    if !currency.chars().all(|c| c.is_ascii_alphabetic()) {
+        return Err(AppError::BadRequest(
+            "currency must contain only letters".into(),
+        ));
+    }
 
     let wallet = sqlx::query_as::<_, Wallet>(
         "INSERT INTO wallets (user_id, currency) VALUES ($1, $2) RETURNING *",

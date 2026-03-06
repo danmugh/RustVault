@@ -35,6 +35,7 @@ uuid                = { workspace = true }
 chrono              = { workspace = true }
 bigdecimal          = { workspace = true }
 tokio-stream        = { workspace = true }
+actix-web-prom      = { workspace = true }
 
 [dev-dependencies]
 actix-rt = { workspace = true }

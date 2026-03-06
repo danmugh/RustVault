@@ -36,6 +36,11 @@ pub async fn create_key(
     pool: web::Data<PgPool>,
     user: AuthUser,
 ) -> Result<HttpResponse, AppError> {
+    let name = body.name.trim();
+    if name.is_empty() || name.len() > 100 {
+        return Err(AppError::BadRequest("name must be 1–100 characters".into()));
+    }
+
     let (raw_key, key_hash, prefix) = keys::generate();
 
     let row = sqlx::query_as::<_, CreatedRow>(

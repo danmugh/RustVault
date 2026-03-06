@@ -33,19 +33,29 @@ pub async fn register(
     body: web::Json<RegisterBody>,
     pool: web::Data<PgPool>,
 ) -> Result<HttpResponse, AppError> {
+    let email = body.email.trim();
+    if email.len() > 254 || !email.contains('@') {
+        return Err(AppError::BadRequest("invalid email address".into()));
+    }
+    if body.password.len() < 8 {
+        return Err(AppError::BadRequest(
+            "password must be at least 8 characters".into(),
+        ));
+    }
+
     let hash = password::hash(&body.password).map_err(|e| AppError::Internal(e.to_string()))?;
 
     let row = sqlx::query_as::<_, RegisterRow>(
         "INSERT INTO users (email, password_hash) VALUES ($1, $2)
          RETURNING id, email, role",
     )
-    .bind(&body.email)
+    .bind(email)
     .bind(&hash)
     .fetch_one(pool.get_ref())
     .await
     .map_err(|e| match e {
         sqlx::Error::Database(ref db) if db.constraint() == Some("users_email_key") => {
-            AppError::Conflict(format!("email already registered: {}", body.email))
+            AppError::Conflict(format!("email already registered: {}", email))
         }
         _ => AppError::Internal(e.to_string()),
     })?;

@@ -36,6 +36,20 @@ pub async fn create_order(
     user: AuthUser,
     tx: web::Data<EventBus>,
 ) -> Result<HttpResponse, AppError> {
+    let asset_pair = body.asset_pair.trim().to_string();
+    if asset_pair.is_empty() || asset_pair.len() > 20 {
+        return Err(AppError::BadRequest(
+            "asset_pair must be 1–20 characters".into(),
+        ));
+    }
+    if !asset_pair
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '/' || c == '-')
+    {
+        return Err(AppError::BadRequest(
+            "asset_pair may only contain letters, digits, '/' and '-'".into(),
+        ));
+    }
     if !matches!(body.side.as_str(), "buy" | "sell") {
         return Err(AppError::BadRequest("side must be 'buy' or 'sell'".into()));
     }
@@ -52,7 +66,7 @@ pub async fn create_order(
          RETURNING *",
     )
     .bind(user.user_id)
-    .bind(&body.asset_pair)
+    .bind(&asset_pair)
     .bind(&body.side)
     .bind(body.quantity)
     .bind(body.price)
