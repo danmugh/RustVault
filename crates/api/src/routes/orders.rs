@@ -9,6 +9,17 @@ use std::str::FromStr;
 use tracing::instrument;
 use uuid::Uuid;
 
+use crate::routes::data::EventBus;
+
+fn publish(tx: &EventBus, user_id: Uuid, event: &str, order: &Order) {
+    if let Ok(json) = serde_json::to_string(&serde_json::json!({
+        "event": event,
+        "data": order,
+    })) {
+        let _ = tx.send((user_id, json));
+    }
+}
+
 #[derive(Deserialize)]
 pub struct CreateOrderBody {
     pub asset_pair: String,
@@ -18,11 +29,12 @@ pub struct CreateOrderBody {
 }
 
 #[post("/orders")]
-#[instrument(skip(body, pool, user))]
+#[instrument(skip(body, pool, user, tx))]
 pub async fn create_order(
     body: web::Json<CreateOrderBody>,
     pool: web::Data<PgPool>,
     user: AuthUser,
+    tx: web::Data<EventBus>,
 ) -> Result<HttpResponse, AppError> {
     if !matches!(body.side.as_str(), "buy" | "sell") {
         return Err(AppError::BadRequest("side must be 'buy' or 'sell'".into()));
@@ -47,6 +59,8 @@ pub async fn create_order(
     .fetch_one(pool.get_ref())
     .await
     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    publish(&tx, user.user_id, "order.created", &order);
 
     Ok(HttpResponse::Created().json(order))
 }
@@ -199,11 +213,12 @@ pub async fn get_order_status(
 }
 
 #[put("/orders/{id}/cancel")]
-#[instrument(skip(pool, user))]
+#[instrument(skip(pool, user, tx))]
 pub async fn cancel_order(
     path: web::Path<Uuid>,
     pool: web::Data<PgPool>,
     user: AuthUser,
+    tx: web::Data<EventBus>,
 ) -> Result<HttpResponse, AppError> {
     let order_id = path.into_inner();
 
@@ -236,6 +251,8 @@ pub async fn cancel_order(
     .fetch_one(pool.get_ref())
     .await
     .map_err(|e: sqlx::Error| AppError::Internal(e.to_string()))?;
+
+    publish(&tx, user.user_id, "order.cancelled", &order);
 
     Ok(HttpResponse::Ok().json(order))
 }

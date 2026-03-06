@@ -270,6 +270,7 @@ dependencies = [
  "serde_json",
  "sqlx",
  "tokio",
+ "tokio-stream",
  "tracing",
  "tracing-actix-web",
  "tracing-subscriber",
@@ -597,10 +598,9 @@ dependencies = [
 name = "data"
 version = "0.1.0"
 dependencies = [
- "chrono",
+ "bigdecimal",
  "common",
  "serde",
- "uuid",
 ]
 
 [[package]]
@@ -2537,6 +2537,7 @@ dependencies = [
  "futures-core",
  "pin-project-lite",
  "tokio",
+ "tokio-util",
 ]
 
 [[package]]

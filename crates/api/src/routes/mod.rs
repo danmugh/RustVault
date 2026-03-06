@@ -2,6 +2,7 @@ use actix_web::web;
 
 pub mod api_keys;
 pub mod auth;
+pub mod data;
 pub mod health;
 pub mod orders;
 pub mod wallets;
@@ -26,6 +27,9 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             .service(wallets::get_wallet)
             .service(wallets::deposit)
             .service(wallets::withdraw)
-            .service(wallets::list_transactions),
+            .service(wallets::list_transactions)
+            .service(data::orders_summary)
+            .service(data::wallets_summary)
+            .service(data::event_stream),
     );
 }

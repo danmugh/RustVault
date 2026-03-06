@@ -1,6 +1,8 @@
 use actix_web::{web, App, HttpServer};
+use api::routes::data::EventBus;
 use auth::jwt::JwtSecret;
 use sqlx::postgres::PgPoolOptions;
+use tokio::sync::broadcast;
 use tracing::info;
 use tracing_actix_web::TracingLogger;
 
@@ -34,9 +36,12 @@ async fn main() -> anyhow::Result<()> {
         .await
         .map_err(|e| anyhow::anyhow!("Redis connection failed: {e}"))?;
 
+    let (event_tx, _) = broadcast::channel::<(uuid::Uuid, String)>(1024);
+
     let pool = web::Data::new(pool);
     let redis = web::Data::new(redis_conn);
     let jwt_secret = web::Data::new(JwtSecret(cfg.jwt_secret.clone()));
+    let event_tx: web::Data<EventBus> = web::Data::new(event_tx);
     let bind = cfg.bind_address();
 
     info!(%bind, "Listening");
@@ -46,6 +51,7 @@ async fn main() -> anyhow::Result<()> {
             .app_data(pool.clone())
             .app_data(redis.clone())
             .app_data(jwt_secret.clone())
+            .app_data(event_tx.clone())
             .wrap(TracingLogger::default())
             .configure(api::routes::configure)
     })
