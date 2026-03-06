@@ -33,6 +33,7 @@ redis               = { workspace = true }
 jsonwebtoken        = { workspace = true }
 uuid                = { workspace = true }
 chrono              = { workspace = true }
+bigdecimal          = { workspace = true }
 
 [dev-dependencies]
 actix-rt = { workspace = true }

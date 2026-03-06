@@ -5,7 +5,14 @@ edition.workspace   = true
 license.workspace   = true
 
 [dependencies]
-common = { workspace = true }
-serde  = { workspace = true }
-uuid   = { workspace = true }
-chrono = { workspace = true }
+common       = { workspace = true }
+actix-web    = { workspace = true }
+sqlx         = { workspace = true }
+serde        = { workspace = true }
+serde_json   = { workspace = true }
+uuid         = { workspace = true }
+chrono       = { workspace = true }
+thiserror    = { workspace = true }
+anyhow       = { workspace = true }
+tracing      = { workspace = true }
+bigdecimal   = { workspace = true }

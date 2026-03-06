@@ -4,6 +4,7 @@ pub mod api_keys;
 pub mod auth;
 pub mod health;
 pub mod orders;
+pub mod wallets;
 
 pub fn configure(cfg: &mut web::ServiceConfig) {
     cfg.service(
@@ -19,6 +20,12 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             .service(orders::list_orders)
             .service(orders::get_order)
             .service(orders::get_order_status)
-            .service(orders::cancel_order),
+            .service(orders::cancel_order)
+            .service(wallets::create_wallet)
+            .service(wallets::list_wallets)
+            .service(wallets::get_wallet)
+            .service(wallets::deposit)
+            .service(wallets::withdraw)
+            .service(wallets::list_transactions),
     );
 }
