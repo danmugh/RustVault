@@ -23,7 +23,7 @@ RUN mkdir -p crates/api/src && printf 'fn main() {}' > crates/api/src/main.rs &&
 
 RUN cargo build --release --bin rustvault
 
-# ── Stage 2: application build ────────────────────────────────────────────────
+# Stage 2: application build
 FROM deps AS builder
 
 # Copy real source — touch files so Cargo knows they changed
@@ -32,7 +32,7 @@ COPY migrations/ migrations/
 RUN find crates -name "*.rs" -exec touch {} +
 RUN cargo build --release --bin rustvault
 
-# ── Stage 3: minimal runtime ──────────────────────────────────────────────────
+# Stage 3: minimal runtime
 FROM alpine:3.20 AS runtime
 
 RUN apk add --no-cache ca-certificates libgcc curl

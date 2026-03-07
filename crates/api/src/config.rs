@@ -27,10 +27,16 @@ impl Config {
                 .context("DB_MAX_CONNECTIONS must be a valid u32")?,
             redis_url: env::var("REDIS_URL")
                 .unwrap_or_else(|_| "redis://127.0.0.1:6379".to_string()),
-            jwt_secret: env::var("JWT_SECRET").unwrap_or_else(|_| {
-                tracing::warn!("JWT_SECRET not set — using insecure default");
-                "insecure-default-secret".to_string()
-            }),
+            jwt_secret: {
+                let secret =
+                    env::var("JWT_SECRET").context("JWT_SECRET must be set")?;
+                anyhow::ensure!(
+                    secret.len() >= 32,
+                    "JWT_SECRET must be at least 32 characters (got {})",
+                    secret.len()
+                );
+                secret
+            },
             rust_log: env::var("RUST_LOG").unwrap_or_else(|_| "info".to_string()),
         })
     }
