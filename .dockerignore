@@ -1,0 +1,28 @@
+# Build artifacts
+target/
+
+# Git
+.git/
+.gitignore
+
+# CI / tooling
+.github/
+.claude/
+
+# Local environment — never bake secrets into the image
+.env
+.env.*.local
+
+# Docs (not needed at runtime)
+*.md
+docs/
+
+# Editor artefacts
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS artefacts
+.DS_Store
+Thumbs.db
