@@ -3,6 +3,15 @@ use serde_json::json;
 use sqlx::PgPool;
 use tracing::instrument;
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/health",
+    tag = "health",
+    responses(
+        (status = 200, description = "Service is healthy"),
+        (status = 503, description = "Service degraded — database unreachable"),
+    )
+)]
 #[get("/health")]
 #[instrument(skip(db))]
 pub async fn health_check(db: web::Data<PgPool>) -> HttpResponse {

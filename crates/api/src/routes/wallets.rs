@@ -7,14 +7,29 @@ use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use std::str::FromStr;
 use tracing::instrument;
+use utoipa::ToSchema;
 use uuid::Uuid;
 use wallet::models::{LedgerEntry, Wallet};
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 pub struct CreateWalletBody {
+    #[schema(example = "USD")]
     pub currency: String,
 }
 
+#[utoipa::path(
+    post,
+    path = "/api/v1/wallets",
+    tag = "wallets",
+    request_body = CreateWalletBody,
+    responses(
+        (status = 201, description = "Wallet created", body = Wallet),
+        (status = 400, description = "Invalid currency code"),
+        (status = 401, description = "Unauthorized"),
+        (status = 409, description = "Wallet for this currency already exists"),
+    ),
+    security(("bearer_auth" = []))
+)]
 #[post("/wallets")]
 #[instrument(skip(body, pool, user))]
 pub async fn create_wallet(
@@ -53,6 +68,16 @@ pub async fn create_wallet(
     Ok(HttpResponse::Created().json(wallet))
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/wallets",
+    tag = "wallets",
+    responses(
+        (status = 200, description = "All wallets for the authenticated user", body = Vec<Wallet>),
+        (status = 401, description = "Unauthorized"),
+    ),
+    security(("bearer_auth" = []))
+)]
 #[get("/wallets")]
 #[instrument(skip(pool, user))]
 pub async fn list_wallets(
@@ -70,6 +95,18 @@ pub async fn list_wallets(
     Ok(HttpResponse::Ok().json(wallets))
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/wallets/{id}",
+    tag = "wallets",
+    params(("id" = Uuid, Path, description = "Wallet ID")),
+    responses(
+        (status = 200, description = "Wallet detail", body = Wallet),
+        (status = 401, description = "Unauthorized"),
+        (status = 404, description = "Wallet not found"),
+    ),
+    security(("bearer_auth" = []))
+)]
 #[get("/wallets/{id}")]
 #[instrument(skip(pool, user))]
 pub async fn get_wallet(
@@ -91,18 +128,34 @@ pub async fn get_wallet(
     Ok(HttpResponse::Ok().json(wallet))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 pub struct FundBody {
+    /// Decimal amount as a string, e.g. "100.50"
+    #[schema(example = "100.50")]
     pub amount: String,
     pub description: Option<String>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub struct FundResponse {
     pub wallet: Wallet,
     pub entry: LedgerEntry,
 }
 
+#[utoipa::path(
+    post,
+    path = "/api/v1/wallets/{id}/deposit",
+    tag = "wallets",
+    params(("id" = Uuid, Path, description = "Wallet ID")),
+    request_body = FundBody,
+    responses(
+        (status = 200, description = "Deposit successful", body = FundResponse),
+        (status = 400, description = "Invalid amount"),
+        (status = 401, description = "Unauthorized"),
+        (status = 404, description = "Wallet not found"),
+    ),
+    security(("bearer_auth" = []))
+)]
 #[post("/wallets/{id}/deposit")]
 #[instrument(skip(body, pool, user))]
 pub async fn deposit(
@@ -159,6 +212,20 @@ pub async fn deposit(
     Ok(HttpResponse::Ok().json(FundResponse { wallet, entry }))
 }
 
+#[utoipa::path(
+    post,
+    path = "/api/v1/wallets/{id}/withdraw",
+    tag = "wallets",
+    params(("id" = Uuid, Path, description = "Wallet ID")),
+    request_body = FundBody,
+    responses(
+        (status = 200, description = "Withdrawal successful", body = FundResponse),
+        (status = 400, description = "Invalid amount or insufficient balance"),
+        (status = 401, description = "Unauthorized"),
+        (status = 404, description = "Wallet not found"),
+    ),
+    security(("bearer_auth" = []))
+)]
 #[post("/wallets/{id}/withdraw")]
 #[instrument(skip(body, pool, user))]
 pub async fn withdraw(
@@ -235,13 +302,14 @@ pub async fn withdraw(
     Ok(HttpResponse::Ok().json(FundResponse { wallet, entry }))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 pub struct TxQuery {
+    #[schema(example = 20)]
     pub limit: Option<i64>,
     pub cursor: Option<String>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub struct TxListResponse {
     pub data: Vec<LedgerEntry>,
     pub next_cursor: Option<String>,
@@ -259,6 +327,22 @@ fn make_cursor(entry: &LedgerEntry) -> String {
     format!("{}:{}", entry.created_at.timestamp_millis(), entry.id)
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/wallets/{id}/transactions",
+    tag = "wallets",
+    params(
+        ("id"     = Uuid,          Path,  description = "Wallet ID"),
+        ("limit"  = Option<i64>,   Query, description = "Page size (1–100, default 20)"),
+        ("cursor" = Option<String>, Query, description = "Pagination cursor"),
+    ),
+    responses(
+        (status = 200, description = "Paginated ledger entries", body = TxListResponse),
+        (status = 401, description = "Unauthorized"),
+        (status = 404, description = "Wallet not found"),
+    ),
+    security(("bearer_auth" = []))
+)]
 #[get("/wallets/{id}/transactions")]
 #[instrument(skip(query, pool, user))]
 pub async fn list_transactions(

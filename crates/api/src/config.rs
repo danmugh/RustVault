@@ -28,8 +28,7 @@ impl Config {
             redis_url: env::var("REDIS_URL")
                 .unwrap_or_else(|_| "redis://127.0.0.1:6379".to_string()),
             jwt_secret: {
-                let secret =
-                    env::var("JWT_SECRET").context("JWT_SECRET must be set")?;
+                let secret = env::var("JWT_SECRET").context("JWT_SECRET must be set")?;
                 anyhow::ensure!(
                     secret.len() >= 32,
                     "JWT_SECRET must be at least 32 characters (got {})",

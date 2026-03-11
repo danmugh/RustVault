@@ -5,15 +5,18 @@ use common::AppError;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use tracing::instrument;
+use utoipa::ToSchema;
 use uuid::Uuid;
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 pub struct RegisterBody {
+    #[schema(example = "user@example.com")]
     pub email: String,
+    #[schema(example = "s3cur3p@ssword")]
     pub password: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub struct RegisterResponse {
     pub id: Uuid,
     pub email: String,
@@ -27,6 +30,17 @@ struct RegisterRow {
     role: String,
 }
 
+#[utoipa::path(
+    post,
+    path = "/api/v1/auth/register",
+    tag = "auth",
+    request_body = RegisterBody,
+    responses(
+        (status = 201, description = "User registered successfully", body = RegisterResponse),
+        (status = 400, description = "Invalid email or password too short"),
+        (status = 409, description = "Email already registered"),
+    )
+)]
 #[post("/auth/register")]
 #[instrument(skip(body, pool))]
 pub async fn register(
@@ -67,13 +81,15 @@ pub async fn register(
     }))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 pub struct LoginBody {
+    #[schema(example = "user@example.com")]
     pub email: String,
+    #[schema(example = "s3cur3p@ssword")]
     pub password: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub struct TokenResponse {
     pub access_token: String,
     pub refresh_token: String,
@@ -89,6 +105,16 @@ struct LoginRow {
     role: String,
 }
 
+#[utoipa::path(
+    post,
+    path = "/api/v1/auth/login",
+    tag = "auth",
+    request_body = LoginBody,
+    responses(
+        (status = 200, description = "Login successful", body = TokenResponse),
+        (status = 401, description = "Invalid credentials"),
+    )
+)]
 #[post("/auth/login")]
 #[instrument(skip(body, pool, secret))]
 pub async fn login(
@@ -124,11 +150,21 @@ pub async fn login(
     }))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 pub struct RefreshBody {
     pub refresh_token: String,
 }
 
+#[utoipa::path(
+    post,
+    path = "/api/v1/auth/refresh",
+    tag = "auth",
+    request_body = RefreshBody,
+    responses(
+        (status = 200, description = "Tokens refreshed", body = TokenResponse),
+        (status = 401, description = "Invalid or expired refresh token"),
+    )
+)]
 #[post("/auth/refresh")]
 #[instrument(skip(body, secret))]
 pub async fn refresh(

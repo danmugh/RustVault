@@ -1,4 +1,6 @@
 use actix_web::web;
+use utoipa::OpenApi;
+use utoipa_swagger_ui::SwaggerUi;
 
 pub mod api_keys;
 pub mod auth;
@@ -9,6 +11,10 @@ pub mod wallets;
 
 pub fn configure(cfg: &mut web::ServiceConfig) {
     cfg.service(
+        SwaggerUi::new("/docs/{_:.*}")
+            .url("/api-docs/openapi.json", crate::openapi::ApiDoc::openapi()),
+    )
+    .service(
         web::scope("/api/v1")
             .service(health::health_check)
             .service(auth::register)

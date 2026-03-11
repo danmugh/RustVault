@@ -1,7 +1,8 @@
 use bigdecimal::BigDecimal;
 use serde::Serialize;
+use utoipa::ToSchema;
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub struct OrderSummary {
     pub total: i64,
     pub pending: i64,
@@ -12,20 +13,22 @@ pub struct OrderSummary {
     pub by_pair: Vec<PairVolume>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub struct PairVolume {
     pub asset_pair: String,
     pub count: i64,
     pub volume: f64,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub struct WalletsSummary {
     pub wallets: Vec<CurrencyBalance>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub struct CurrencyBalance {
     pub currency: String,
+    /// Balance as a decimal string
+    #[schema(value_type = String, example = "250.00000000")]
     pub balance: BigDecimal,
 }

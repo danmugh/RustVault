@@ -5,17 +5,21 @@ use common::AppError;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use tracing::instrument;
+use utoipa::ToSchema;
 use uuid::Uuid;
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 pub struct CreateKeyBody {
+    #[schema(example = "My Trading Bot")]
     pub name: String,
+    #[schema(example = json!(["orders:read", "orders:write"]))]
     pub scopes: Vec<String>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub struct CreatedKeyResponse {
     pub id: Uuid,
+    /// Full raw key — shown only once at creation time
     pub key: String,
     pub prefix: String,
     pub name: String,
@@ -29,6 +33,18 @@ struct CreatedRow {
     created_at: DateTime<Utc>,
 }
 
+#[utoipa::path(
+    post,
+    path = "/api/v1/api-keys",
+    tag = "api-keys",
+    request_body = CreateKeyBody,
+    responses(
+        (status = 201, description = "API key created", body = CreatedKeyResponse),
+        (status = 400, description = "Invalid name"),
+        (status = 401, description = "Unauthorized"),
+    ),
+    security(("bearer_auth" = []))
+)]
 #[post("/api-keys")]
 #[instrument(skip(body, pool, user))]
 pub async fn create_key(
@@ -67,7 +83,7 @@ pub async fn create_key(
     }))
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub struct KeySummary {
     pub id: Uuid,
     pub prefix: String,
@@ -85,6 +101,16 @@ struct KeyRow {
     created_at: DateTime<Utc>,
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/api-keys",
+    tag = "api-keys",
+    responses(
+        (status = 200, description = "List of active API keys", body = Vec<KeySummary>),
+        (status = 401, description = "Unauthorized"),
+    ),
+    security(("bearer_auth" = []))
+)]
 #[get("/api-keys")]
 #[instrument(skip(pool, user))]
 pub async fn list_keys(pool: web::Data<PgPool>, user: AuthUser) -> Result<HttpResponse, AppError> {
@@ -114,6 +140,20 @@ pub async fn list_keys(pool: web::Data<PgPool>, user: AuthUser) -> Result<HttpRe
     Ok(HttpResponse::Ok().json(summary))
 }
 
+#[utoipa::path(
+    delete,
+    path = "/api/v1/api-keys/{id}",
+    tag = "api-keys",
+    params(
+        ("id" = Uuid, Path, description = "API key ID to revoke"),
+    ),
+    responses(
+        (status = 204, description = "Key revoked"),
+        (status = 401, description = "Unauthorized"),
+        (status = 404, description = "Key not found"),
+    ),
+    security(("bearer_auth" = []))
+)]
 #[delete("/api-keys/{id}")]
 #[instrument(skip(pool, user))]
 pub async fn revoke_key(

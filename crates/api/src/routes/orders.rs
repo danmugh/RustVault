@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use std::str::FromStr;
 use tracing::instrument;
+use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::routes::data::EventBus;
@@ -20,14 +21,30 @@ fn publish(tx: &EventBus, user_id: Uuid, event: &str, order: &Order) {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 pub struct CreateOrderBody {
+    #[schema(example = "BTC/USD")]
     pub asset_pair: String,
+    #[schema(example = "buy")]
     pub side: String,
+    #[schema(example = 0.5)]
     pub quantity: f64,
+    #[schema(example = 45000.0)]
     pub price: f64,
 }
 
+#[utoipa::path(
+    post,
+    path = "/api/v1/orders",
+    tag = "orders",
+    request_body = CreateOrderBody,
+    responses(
+        (status = 201, description = "Order created", body = Order),
+        (status = 400, description = "Invalid input"),
+        (status = 401, description = "Unauthorized"),
+    ),
+    security(("bearer_auth" = []))
+)]
 #[post("/orders")]
 #[instrument(skip(body, pool, user, tx))]
 pub async fn create_order(
@@ -79,16 +96,17 @@ pub async fn create_order(
     Ok(HttpResponse::Created().json(order))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 pub struct ListQuery {
     pub status: Option<String>,
     pub from: Option<DateTime<Utc>>,
     pub to: Option<DateTime<Utc>>,
+    #[schema(example = 20)]
     pub limit: Option<i64>,
     pub cursor: Option<String>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub struct ListResponse {
     pub data: Vec<Order>,
     pub next_cursor: Option<String>,
@@ -106,6 +124,23 @@ fn make_cursor(order: &Order) -> String {
     format!("{}:{}", order.created_at.timestamp_millis(), order.id)
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/orders",
+    tag = "orders",
+    params(
+        ("status" = Option<String>, Query, description = "Filter by status: pending | filled | settled | cancelled"),
+        ("from"   = Option<String>, Query, description = "Filter from timestamp (RFC3339)"),
+        ("to"     = Option<String>, Query, description = "Filter to timestamp (RFC3339)"),
+        ("limit"  = Option<i64>,   Query, description = "Page size (1–100, default 20)"),
+        ("cursor" = Option<String>, Query, description = "Pagination cursor from previous response"),
+    ),
+    responses(
+        (status = 200, description = "Paginated order list", body = ListResponse),
+        (status = 401, description = "Unauthorized"),
+    ),
+    security(("bearer_auth" = []))
+)]
 #[get("/orders")]
 #[instrument(skip(query, pool, user))]
 pub async fn list_orders(
@@ -170,6 +205,18 @@ pub async fn list_orders(
     Ok(HttpResponse::Ok().json(ListResponse { data, next_cursor }))
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/orders/{id}",
+    tag = "orders",
+    params(("id" = Uuid, Path, description = "Order ID")),
+    responses(
+        (status = 200, description = "Order detail", body = Order),
+        (status = 401, description = "Unauthorized"),
+        (status = 404, description = "Order not found"),
+    ),
+    security(("bearer_auth" = []))
+)]
 #[get("/orders/{id}")]
 #[instrument(skip(pool, user))]
 pub async fn get_order(
@@ -190,12 +237,24 @@ pub async fn get_order(
     Ok(HttpResponse::Ok().json(order))
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub struct StatusResponse {
     pub id: Uuid,
     pub status: String,
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/orders/{id}/status",
+    tag = "orders",
+    params(("id" = Uuid, Path, description = "Order ID")),
+    responses(
+        (status = 200, description = "Order status", body = StatusResponse),
+        (status = 401, description = "Unauthorized"),
+        (status = 404, description = "Order not found"),
+    ),
+    security(("bearer_auth" = []))
+)]
 #[get("/orders/{id}/status")]
 #[instrument(skip(pool, user))]
 pub async fn get_order_status(
@@ -226,6 +285,19 @@ pub async fn get_order_status(
     }))
 }
 
+#[utoipa::path(
+    put,
+    path = "/api/v1/orders/{id}/cancel",
+    tag = "orders",
+    params(("id" = Uuid, Path, description = "Order ID")),
+    responses(
+        (status = 200, description = "Order cancelled", body = Order),
+        (status = 400, description = "Invalid state transition"),
+        (status = 401, description = "Unauthorized"),
+        (status = 404, description = "Order not found"),
+    ),
+    security(("bearer_auth" = []))
+)]
 #[put("/orders/{id}/cancel")]
 #[instrument(skip(pool, user, tx))]
 pub async fn cancel_order(

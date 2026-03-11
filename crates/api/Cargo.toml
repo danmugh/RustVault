@@ -36,6 +36,8 @@ chrono              = { workspace = true }
 bigdecimal          = { workspace = true }
 tokio-stream        = { workspace = true }
 actix-web-prom      = { workspace = true }
+utoipa              = { workspace = true }
+utoipa-swagger-ui   = { workspace = true }
 
 [dev-dependencies]
 actix-rt = { workspace = true }

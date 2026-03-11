@@ -13,6 +13,16 @@ use uuid::Uuid;
 /// Broadcast channel type: (user_id, JSON event string)
 pub type EventBus = broadcast::Sender<(Uuid, String)>;
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/data/orders/summary",
+    tag = "data",
+    responses(
+        (status = 200, description = "Aggregated order statistics for the authenticated user", body = OrderSummary),
+        (status = 401, description = "Unauthorized"),
+    ),
+    security(("bearer_auth" = []))
+)]
 #[get("/data/orders/summary")]
 #[instrument(skip(pool, user))]
 pub async fn orders_summary(
@@ -91,6 +101,16 @@ pub async fn orders_summary(
     Ok(HttpResponse::Ok().json(summary))
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/data/wallets/summary",
+    tag = "data",
+    responses(
+        (status = 200, description = "Wallet balances summary for the authenticated user", body = WalletsSummary),
+        (status = 401, description = "Unauthorized"),
+    ),
+    security(("bearer_auth" = []))
+)]
 #[get("/data/wallets/summary")]
 #[instrument(skip(pool, user))]
 pub async fn wallets_summary(
@@ -124,6 +144,16 @@ pub async fn wallets_summary(
     Ok(HttpResponse::Ok().json(summary))
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/data/stream",
+    tag = "data",
+    responses(
+        (status = 200, description = "Server-Sent Events stream of real-time order events (text/event-stream)"),
+        (status = 401, description = "Unauthorized"),
+    ),
+    security(("bearer_auth" = []))
+)]
 #[get("/data/stream")]
 #[instrument(skip(tx, user))]
 pub async fn event_stream(tx: web::Data<EventBus>, user: AuthUser) -> HttpResponse {
